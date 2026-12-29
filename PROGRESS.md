@@ -8,6 +8,11 @@ Newest first. One entry per real state change.
 - CI on PR #7 failed in the `npm audit --audit-level=high` step: 15 advisories
   (5 high, 2 critical) in dev toolchain. Not caused by PR #7. Blocks all merges.
 - Thread requested to update dependencies and get CI green.
+- FIX: F0 done. PR #8 merged as `d999569`; CI and Pages deploy green. Exact
+  `fast-uri` and `brace-expansion` override pins had held vulnerable versions;
+  now caret ranges. `vite` 8.4.6, `vitest` 4.1.12.
+  Live https://bloklabs.github.io/os3-concierge/ serves that commit; offline
+  capture works and survives an offline reload.
 
 ## 2026-12-28
 

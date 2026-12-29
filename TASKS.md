@@ -5,10 +5,11 @@ Repo: `bloklabs/os3-concierge`. Live: https://bloklabs.github.io/os3-concierge/
 
 ## FIXES
 
-- **F0 — CI red on every PR: `npm audit --audit-level=high` gate fails.**
-  Seen 2026-12-29 on docs-only PR #7: 15 advisories (5 high, 2 critical) in
-  `vite` 8.2.x, `terser` and others. Blocks every merge and deploy. Thread
-  "Fix red CI: dependency audit gate" requested 2026-12-29.
+- **F0 — DONE 2026-12-29: CI audit gate green again.** PR #8 merged as
+  `d999569`, live and verified. Vulnerable dev dependencies updated; gate
+  unchanged. 4 moderate advisories remain below the gate (`glob`, `minimatch`,
+  `workbox-build`, `vite-plugin-pwa`); npm offers only a downgrade.
+  PR #7 and PR #6 can now be rebased and shipped.
 
 - **F1 — Saved card titles unreadable at 390px.** PR #6 open since 2026-09-12
   (`nerv/667d5990a13e-readable-titles`), 1 commit behind `main`. No lane.
