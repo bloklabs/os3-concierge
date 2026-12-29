@@ -13,6 +13,11 @@ Newest first. One entry per real state change.
   now caret ranges. `vite` 8.4.6, `vitest` 4.1.12.
   Live https://bloklabs.github.io/os3-concierge/ serves that commit; offline
   capture works and survives an offline reload.
+- FIX: F1 done. PR #6 rebased onto `main` (dropped obsolete isolated-release
+  workflow change) and merged as `f70fd99`; CI and Pages deploy green.
+  `.card h3` now wraps (`white-space: normal; overflow-wrap: anywhere`) with
+  `test/browser/card-titles.spec.js` regression. Live
+  https://bloklabs.github.io/os3-concierge/ verified at 390px and offline.
 
 ## 2026-12-28
 

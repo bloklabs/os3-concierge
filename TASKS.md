@@ -11,9 +11,10 @@ Repo: `bloklabs/os3-concierge`. Live: https://bloklabs.github.io/os3-concierge/
   `workbox-build`, `vite-plugin-pwa`); npm offers only a downgrade.
   PR #7 and PR #6 can now be rebased and shipped.
 
-- **F1 — Saved card titles unreadable at 390px.** PR #6 open since 2026-09-12
-  (`nerv/667d5990a13e-readable-titles`), 1 commit behind `main`. No lane.
-  Next: rebase, green CI, merge, verify live. Or close if superseded.
+- **F1 — DONE 2026-12-29: Saved card titles wrap cleanly at 390px.** PR #6
+  rebased onto `main` (dropping the obsolete isolated-release workflow change
+  and workflow test), merged as `f70fd99`, live and verified on
+  https://bloklabs.github.io/os3-concierge/ at 390px including offline reload.
 
 - **F2 — Place names starting with a request word are sent to Concierge, not
   saved.** Reported 2026-12-29 by the F0 thread: capture text beginning with
