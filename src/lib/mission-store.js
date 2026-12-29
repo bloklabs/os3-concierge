@@ -178,9 +178,85 @@ export async function settleIntent(storage, account, key, snapshot) {
   })
 }
 
+const URL_TOKEN_RE = /https?:\/\/\S+/gi
+const VENUE_SUFFIX_RE = /\b(?:bar|bars|bistro|bakery|bakehouse|brewery|brasserie|burger|burgers|cafe|café|canteen|club|coffee|deli|delicatessen|diner|eatery|exchange|gallery|garden|gardens|grill|hostel|hotel|house|inn|institute|joint|kitchen|lab|library|lounge|market|museum|park|pizzeria|place|pub|ramen|restaurant|roasters|roastery|room|saloon|shop|shoppe|soup|spot|steakhouse|store|studio|sushi|tacos|taqueria|tavern|tea|teahouse|theater|theatre|wine|winery)$/i
+const REQUEST_DETAIL_RE = /\b(?:for\s+(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten|us|me|dinner|lunch|brunch|breakfast|tonight|tomorrow|today|this\s+(?:evening|weekend|week)|next\s+\w+|monday|tuesday|wednesday|thursday|friday|saturday|sunday|a\s+table|tables?|seats?|reservations?)|a\s+table|tables?|reservations?|availab(?:le|ility)|sold\s+out|near\s+me|tonight|tomorrow|walk[- ]?ins?|vegetarian|vegan|gluten[- ]?free|allerg(?:y|ies)|report\s+back|and\s+(?:ask|check|book|reserve|report|see|tell)|if\s+they|whether\s+they|are\s+open|is\s+open|open\s+(?:now|tonight|tomorrow|late|today))\b/i
+
 export function isMissionPrompt(text) {
-  if (/^https?:\/\/\S+$/i.test(text.trim())) return false
-  return /[?？]/.test(text) || /\b(call|phone|ring|telephone|book|reserve|reservation|find|ask|check|research|recommend|availability|available|sold out|burger|tonight|tomorrow|near me|dinner|lunch)\b/i.test(text)
+  if (typeof text !== 'string') return false
+  const trimmed = text.trim()
+  if (!trimmed || /^https?:\/\/\S+$/i.test(trimmed)) return false
+
+  // Multi-line place lists (bullets, URL stacks, short names) stay on bulk capture.
+  const lines = trimmed.split(/\r?\n/).map((line) => line.trim()).filter(Boolean)
+  if (lines.length > 1) {
+    const looksLikeList = lines.every((line) =>
+      /^[-*•·▪◦‣~»>]+\s+|^\d+\s*[.)]\s+|^https?:\/\/\S+$/i.test(line)
+      || (line.length <= 60 && !/[?？]/.test(line.replace(URL_TOKEN_RE, '')) && !REQUEST_DETAIL_RE.test(line))
+    )
+    if (looksLikeList) return false
+  }
+
+  // Strip URLs so query strings (?q=...) or path segments never trigger Concierge routing.
+  const plain = trimmed.replace(URL_TOKEN_RE, ' ').replace(/\s+/g, ' ').trim()
+  if (!plain) return false
+  if (/[?？]/.test(plain)) return true
+
+  // Explicit conversational/modal request openers.
+  if (/^(?:can|could|would|will)\s+you\s+(?:call|phone|ring|telephone|book|reserve|find|ask|check|research|recommend|get|see|help)\b/i.test(plain)) return true
+  if (/^(?:help\s+me|i\s+need(?:\s+you)?\s+to|i(?:'d|\s+would)\s+like(?:\s+you)?\s+to)\s+(?:call|phone|ring|telephone|book|reserve|find|ask|check|research|recommend)\b/i.test(plain)) return true
+  if (/^(?:i\s+need|i\s+want|looking\s+for)\s+(?:a\s+|an\s+|some\s+)?(?:table|tables|reservation|reservations|dinner|lunch|brunch|breakfast|restaurant|restaurants|place\s+to\s+eat|places\s+to\s+eat|food|somewhere)\b/i.test(plain)) return true
+
+  const body = plain.replace(/^(?:please|pls)[,\s]+/i, '')
+
+  // Booking / reserving: require clear booking phrasing, not place names like "Book Club Bar" or "Reserve Wine Bar".
+  if (/^(?:book|reserve)\b/i.test(body)) {
+    if (/^(?:book|reserve)\s+(?:(?:a|an|the|my|our|one|\d+)\s+(?:table|seat|spot|room|reservation)|tables|seats|spots|rooms|reservations|dinner|lunch|brunch|breakfast|somewhere|for\b|at\b|us\b|me\b)/i.test(body)) return true
+    return REQUEST_DETAIL_RE.test(body)
+  }
+
+  // Finding: require request object/qualifier, not place names like "Find Me Coffee".
+  if (/^find\b/i.test(body)) {
+    if (/^find\s+out\b/i.test(body)) return true
+    if (/^find\s+(?:(?:me|us)\s+)?(?:a|an|the|some|good|great|best|cheap|quiet|nearby|open|available|vegetarian|vegan|gluten[- ]?free|halal|kosher|\d+|one|two|three|four|five|dinner|lunch|brunch|breakfast|food|restaurants?|places?\s+to|spots?\s+to|somewhere|tables?|reservations?)\b/i.test(body)) return true
+    return REQUEST_DETAIL_RE.test(body)
+  }
+
+  // Checking: require question/availability phrasing, not place names like "Check In Cafe" or "Check Point Charlie".
+  if (/^check\b/i.test(body)) {
+    if (/^check\s+(?:if|whether|for|with|on|availability|available|hours|opening|open|tables?|seats?|reservations?|wait|menu|options|dietary|vegetarian|vegan|gluten|allerg|sold\s+out|prices?|cost|out\s+if|out\s+whether)\b/i.test(body)) return true
+    return REQUEST_DETAIL_RE.test(body)
+  }
+
+  // Asking: require question/request phrasing, not place names like "Ask Italian" or "Ask for Luigi".
+  if (/^ask\b/i.test(body)) {
+    if (/^ask\s+(?:if|whether|about|the\s+restaurant|restaurants?|them|concierge|for\s+(?:a\s+table|tables|seats?|reservations?|availability))\b/i.test(body)) return true
+    return REQUEST_DETAIL_RE.test(body) || /\b(?:if|whether|about)\b/i.test(body)
+  }
+
+  // Calling / phoning: route real call directives ("Call the restaurants", "Ring BAR DESY"),
+  // while preserving venue names like "Call Your Mother Deli", "Ring Road Cafe", "Telephone Bar".
+  if (/^(?:call|phone|ring|telephone)\b/i.test(body)) {
+    const words = body.split(/\s+/)
+    if (words.length < 2) return false
+    if (REQUEST_DETAIL_RE.test(body)) return true
+    if (/^(?:call|phone|ring|telephone)\s+(?:the\s+restaurants?|a\s+restaurant|restaurants?|\d+|two|three|four|five|about|for|to)\b/i.test(body)) return true
+    if (words.length <= 5 && VENUE_SUFFIX_RE.test(body)) return false
+    if (/^(?:call|phone|ring|telephone)\s+(?:me|your|my|it|back|out|in|up|off|box|center|centre|road|street|way|lane)\b/i.test(body)) return false
+    return true
+  }
+
+  if (/^(?:recommend|research)\b/i.test(body)) {
+    const words = body.split(/\s+/)
+    if (words.length < 2) return false
+    if (words.length <= 4 && VENUE_SUFFIX_RE.test(body) && !REQUEST_DETAIL_RE.test(body)) return false
+    return true
+  }
+
+  // Direct non-verb dining request phrasing without a question mark.
+  if (/^(?:a\s+)?(?:table|tables|reservation|reservations|dinner|lunch|brunch)\s+for\s+(?:\d+|one|two|three|four|five|six|seven|eight|tonight|tomorrow|today)\b/i.test(body)) return true
+  if (/\bnear\s+me\b/i.test(body) && /\b(?:food|dinner|lunch|brunch|breakfast|restaurants?|eat|dining|vegetarian|vegan|open|available|tables?|tonight|tomorrow|coffee|sushi|ramen|pizza|burger|burgers|bars?|cafes?)\b/i.test(body)) return true
+  return false
 }
 export function buildKnownContext({ previous = {}, items = [], city, geo, timezone } = {}) {
   const context = cleanContext(previous)

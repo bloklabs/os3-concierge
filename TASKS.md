@@ -16,12 +16,17 @@ Repo: `bloklabs/os3-concierge`. Live: https://bloklabs.github.io/os3-concierge/
   and workflow test), merged as `f70fd99`, live and verified on
   https://bloklabs.github.io/os3-concierge/ at 390px including offline reload.
 
-- **F2 — Place names starting with a request word are sent to Concierge, not
-  saved.** Reported 2026-12-29 by the F0 thread: capture text beginning with
-  words such as "Book", "Find" or "Check" is treated as a Concierge request,
-  so a real place with that word in its name is not saved as a place. Older
-  than F0. Not reproduced by PRODMGR. No lane. Next: reproduce, then fix with
-  a test.
+- **F2 — DONE 2026-12-29: Place names starting with request words save as
+  places instead of routing to Concierge.** Reproduced on `main`:
+  `isMissionPrompt` in `src/lib/mission-store.js` matched bare words (`book`,
+  `find`, `check`, `call`, `reserve`, `burger`, etc.) anywhere in capture text,
+  routing names such as "Book Club Bar", "Find Me Coffee", and "Check In Cafe"
+  to missions instead of place capture. Tightened `isMissionPrompt` to require
+  clear request phrasing (preserving URLs, multi-line lists, and venue names),
+  labeled the compose button `Save` vs `Ask`, and exposed a one-tap
+  `Save place` override when Concierge phrasing is detected. Covered by unit
+  tests in `test/missions.test.js` and browser tests in
+  `test/browser/capture-routing.spec.js`.
 
 ## FEATURES
 

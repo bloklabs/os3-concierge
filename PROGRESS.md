@@ -18,6 +18,12 @@ Newest first. One entry per real state change.
   `.card h3` now wraps (`white-space: normal; overflow-wrap: anywhere`) with
   `test/browser/card-titles.spec.js` regression. Live
   https://bloklabs.github.io/os3-concierge/ verified at 390px and offline.
+- FIX: F2 done. Reproduced `isMissionPrompt` routing place names like "Book Club
+  Bar" and "Find Me Coffee" to Concierge missions. Narrowed `isMissionPrompt`
+  in `src/lib/mission-store.js` to clear request phrasing, labeled the compose
+  button `Save` vs `Ask`, and added a one-tap `Save place` button when
+  Concierge phrasing matches. Added unit tests in `test/missions.test.js` and
+  browser tests in `test/browser/capture-routing.spec.js`.
 
 ## 2026-12-28
 
