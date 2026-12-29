@@ -15,6 +15,13 @@ Repo: `bloklabs/os3-concierge`. Live: https://bloklabs.github.io/os3-concierge/
   (`nerv/667d5990a13e-readable-titles`), 1 commit behind `main`. No lane.
   Next: rebase, green CI, merge, verify live. Or close if superseded.
 
+- **F2 — Place names starting with a request word are sent to Concierge, not
+  saved.** Reported 2026-12-29 by the F0 thread: capture text beginning with
+  words such as "Book", "Find" or "Check" is treated as a Concierge request,
+  so a real place with that word in its name is not saved as a place. Older
+  than F0. Not reproduced by PRODMGR. No lane. Next: reproduce, then fix with
+  a test.
+
 ## FEATURES
 
 - None in flight.
