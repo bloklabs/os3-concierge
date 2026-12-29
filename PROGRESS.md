@@ -2,6 +2,13 @@
 
 Newest first. One entry per real state change.
 
+## 2026-12-29
+
+- GitHub push works again. Draft PR #7 opened for `TASKS.md` and `PROGRESS.md`.
+- CI on PR #7 failed in the `npm audit --audit-level=high` step: 15 advisories
+  (5 high, 2 critical) in dev toolchain. Not caused by PR #7. Blocks all merges.
+- Thread requested to update dependencies and get CI green.
+
 ## 2026-12-28
 
 - PRODMGR lane started. `TASKS.md` and `PROGRESS.md` created (were missing).
