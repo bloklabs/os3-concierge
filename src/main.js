@@ -149,7 +149,8 @@ function renderList() {
     <form class="capture mission-compose" id="conciergePrompt">
       <input class="capture-input" id="cap" enterkeyhint="send" autocomplete="off" maxlength="4000"
         aria-label="Ask Concierge or save a place" placeholder="Ask Concierge, paste a link, or save a place…" value="${esc(missions.state().journal?.draft || '')}" />
-      <button type="submit" class="chip mission-send">Send</button>
+      <button type="submit" class="chip mission-send" id="capSubmit">Save</button>
+      <button type="button" class="chip mission-save-place" id="capSavePlace" hidden>Save place</button>
       <span class="capture-status" id="capStatus"></span>
       <div class="ac" id="acList" hidden></div>
     </form>
@@ -168,14 +169,35 @@ function renderList() {
   `
 
   const cap = $('#cap')
+  const capSubmit = $('#capSubmit')
+  const capSavePlace = $('#capSavePlace')
+  const syncComposeMode = (value) => {
+    const mission = isMissionPrompt(value)
+    capSubmit.textContent = mission ? 'Ask' : 'Save'
+    capSubmit.title = mission ? 'Send request to Concierge' : 'Save as a place'
+    capSavePlace.hidden = !mission
+  }
   const unmountMissions = mountMissions($('#missionResults'), missions)
   let shownAccount = missions.state().identity?.accountId
   const unsubscribeDraft = missions.subscribe(() => {
     const latest = missions.state()
-    if (latest.identity?.accountId !== shownAccount) { shownAccount = latest.identity?.accountId; cap.value = latest.journal?.draft || '' }
+    if (latest.identity?.accountId !== shownAccount) {
+      shownAccount = latest.identity?.accountId
+      cap.value = latest.journal?.draft || ''
+      syncComposeMode(cap.value)
+    }
   })
   missionCleanup = () => { unmountMissions(); unsubscribeDraft() }
+  syncComposeMode(cap.value)
   cap.focus()
+  const savePlaceCapture = async (text) => {
+    hideAc()
+    cap.value = ''
+    syncComposeMode('')
+    // Optional mission-draft cleanup cannot block the existing place store.
+    void missions.saveDraft('').catch(() => {})
+    await quickAdd(text)
+  }
   const submitCapture = async (text) => {
     hideAc()
     try {
@@ -183,16 +205,17 @@ function renderList() {
         const account = missions.state().identity?.accountId
         // Capture account/authority before the first storage-lock await.
         await missions.submit(text)
-        if (missions.state().identity?.accountId === account && cap.value === text) cap.value = ''
+        if (missions.state().identity?.accountId === account && cap.value === text) {
+          cap.value = ''
+          syncComposeMode('')
+        }
       } else {
-        cap.value = ''
-        // Optional mission-draft cleanup cannot block the existing place store.
-        void missions.saveDraft('').catch(() => {})
-        await quickAdd(text)
+        await savePlaceCapture(text)
       }
     } catch (error) { missions.notice = error.message; missions.emit() }
   }
   $('#conciergePrompt').addEventListener('submit', (e) => { e.preventDefault(); if (cap.value.trim()) void submitCapture(cap.value) })
+  capSavePlace.addEventListener('click', () => { if (cap.value.trim()) void savePlaceCapture(cap.value) })
   cap.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') hideAc()
   })
@@ -200,11 +223,12 @@ function renderList() {
     const text = (e.clipboardData || window.clipboardData).getData('text')
     // Auto-process a link, a multi-line dump, or an email of places.
     if (text && !isMissionPrompt(text) && (/https?:\/\//i.test(text) || /\r?\n/.test(text.trim()) || parseBulk(text).length > 1)) {
-      e.preventDefault(); cap.value = ''; hideAc(); quickAdd(text)
+      e.preventDefault(); cap.value = ''; syncComposeMode(''); hideAc(); quickAdd(text)
       void missions.saveDraft('').catch(() => {})
     }
   })
   cap.addEventListener('input', () => {
+    syncComposeMode(cap.value)
     void missions.saveDraft(cap.value).catch(() => {})
     if (isMissionPrompt(cap.value)) hideAc()
     else onCaptureInput(cap.value)

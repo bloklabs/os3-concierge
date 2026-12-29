@@ -35,8 +35,64 @@ describe('mission journal and exact authority', () => {
     expect(buildKnownContext({ geo: { ...geo, observedAt: 0 } }).location).toBeUndefined()
     expect(buildKnownContext({ geo, city: 'Paris' }).location).toEqual({ city: 'Paris' })
   })
-  it.each(['Call the restaurants', 'Any vegetarian food near me?', 'Book for four tonight', 'Find a table for tonight', 'Ring BAR DESY', 'Telephone the restaurant'])('routes a normal request to missions: %s', (s) => expect(isMissionPrompt(s)).toBe(true))
-  it.each(['https://restaurant.example/menu', 'Musée d’Orsay', 'Hotel Maria Cristina'])('preserves place capture: %s', (s) => expect(isMissionPrompt(s)).toBe(false))
+  it.each([
+    'Call the restaurants',
+    'Any vegetarian food near me?',
+    'Book for four tonight',
+    'Book a table at Septime',
+    'Book Septime for Friday',
+    'Reserve a table for two',
+    'Reserve for 4 tonight',
+    'Find a table for tonight',
+    'Find dinner for tomorrow',
+    'Find vegetarian restaurants in San Sebastián',
+    'Find out if BAR DESY is open',
+    'Check if BAR DESY is open',
+    'Check availability at Septime tonight',
+    'Check with Dishoom about gluten-free options',
+    'Ask if they take walk-ins',
+    'Ask BAR DESY about vegetarian options',
+    'Ring BAR DESY',
+    'Telephone the restaurant',
+    'Call three restaurants near me and report vegetarian options.',
+    'Recommend a quiet sushi place in Kyoto',
+    'Research omakase spots in Tokyo',
+    'Can you book Septime tonight',
+    'Please call BAR DESY for tonight',
+    'Table for 4 tonight',
+    'Best ramen near me',
+  ])('routes a normal request to missions: %s', (s) => expect(isMissionPrompt(s)).toBe(true))
+  it.each([
+    'https://restaurant.example/menu',
+    'https://maps.google.com/?q=Book+Club+Bar',
+    'Book Club Bar https://bookclubbar.com/?ref=1',
+    'Musée d’Orsay',
+    'Hotel Maria Cristina',
+    'Book Club Bar',
+    'Book Soup',
+    'Book Room',
+    'The Book Lounge',
+    'Find Me Coffee',
+    'Find Yourself Cafe',
+    'Check In Cafe',
+    'Check Point Charlie',
+    'Check Please Bistro',
+    'Starbucks Reserve Roastery',
+    'Reserve Wine Bar',
+    'In-N-Out Burger',
+    'The Dinner Bell',
+    'Lunch Box Cafe',
+    'Call Your Mother Deli',
+    'Call Me Maybe Bar',
+    'Last Call Tavern',
+    'Ring Road Cafe',
+    'Telephone Bar',
+    'Ask Italian',
+    'Ask for Luigi',
+    'Please Don’t Tell',
+    'Research Park',
+    'Book Club Bar\nFind Me Coffee\nCheck In Cafe',
+  ])('preserves place capture: %s', (s) => expect(isMissionPrompt(s)).toBe(false))
   it('bounds the prompt/context and strips privileged top-level fields', () => {
     expect(() => missionRequest('x'.repeat(4001))).toThrow('4,000')
     expect(() => missionRequest('Find dinner', { preferences: 'x'.repeat(17000) })).toThrow('context')

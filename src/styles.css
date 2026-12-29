@@ -54,8 +54,10 @@ body {
 .capture-input::placeholder { color: var(--muted); }
 .mission-compose { display: flex; gap: 6px; align-items: start; }
 .mission-compose .capture-input { min-width: 0; flex: 1; }
-.mission-send { min-height: 49px; }
+.mission-send, .mission-save-place { min-height: 49px; flex: 0 0 auto; white-space: nowrap; }
+.mission-save-place[hidden] { display: none; }
 .mission-compose .capture-status { position: static; transform: none; }
+.mission-compose .capture-status:empty { display: none; }
 #missionResults { overflow-wrap: anywhere; }
 .mission-session { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
 .mission-session .chip { min-height: 44px; }
